@@ -1,0 +1,140 @@
+{
+  "name": "vscode-fabulous-markdown",
+  "displayName": "Fabulous Markdown",
+  "description": "A beautiful Markdown preview with Mermaid diagrams, syntax-highlighted code, dark mode and search. Works in VS Code, Cursor and other VS Code-based editors.",
+  "version": "0.1.0",
+  "publisher": "vincenzorm117",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vincenzorm117/vscode-fabulous-markdown.git"
+  },
+  "engines": {
+    "vscode": "^1.80.0",
+    "node": ">=26"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "preview",
+    "mermaid",
+    "diagram",
+    "syntax highlighting",
+    "dark mode"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:markdown",
+    "onWebviewPanel:fabulousMarkdown.preview"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "fabulousMarkdown.openPreview",
+        "title": "Open Preview",
+        "category": "Fabulous Markdown",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "fabulousMarkdown.openPreviewToSide",
+        "title": "Open Preview to the Side",
+        "category": "Fabulous Markdown",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "fabulousMarkdown.toggleDarkMode",
+        "title": "Toggle Dark Mode",
+        "category": "Fabulous Markdown"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "fabulousMarkdown.openPreviewToSide",
+          "when": "editorLangId == markdown",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "fabulousMarkdown.openPreview",
+          "when": "resourceLangId == markdown",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "fabulousMarkdown.openPreview",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "fabulousMarkdown.openPreviewToSide",
+          "when": "editorLangId == markdown"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "fabulousMarkdown.openPreviewToSide",
+        "key": "ctrl+shift+alt+v",
+        "mac": "cmd+shift+alt+v",
+        "when": "editorLangId == markdown"
+      }
+    ],
+    "configuration": {
+      "title": "Fabulous Markdown",
+      "properties": {
+        "fabulousMarkdown.theme": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ],
+          "enumDescriptions": [
+            "Follow the editor's color theme",
+            "Always use the light theme",
+            "Always use the dark theme"
+          ],
+          "default": "auto",
+          "description": "Color theme of the preview."
+        },
+        "fabulousMarkdown.inPageSearch": {
+          "type": "boolean",
+          "default": false,
+          "description": "Use the preview's own search bar for Cmd/Ctrl+F instead of the editor's built-in find widget (useful in editors where the built-in widget does not appear)."
+        },
+        "fabulousMarkdown.scrollSync": {
+          "type": "boolean",
+          "default": true,
+          "description": "Scroll the preview along with the editor."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node esbuild.mjs && node test/render.test.mjs",
+    "package": "npm run typecheck && node esbuild.mjs --production && vsce package --no-dependencies",
+    "vscode:prepublish": "node esbuild.mjs --production"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^26.6.12",
+    "@types/vscode": "~1.80.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "highlight.js": "^11.13.0",
+    "markdown-it": "^15.1.1",
+    "markdown-it-anchor": "^10.1.0",
+    "markdown-it-task-lists": "^2.1.1",
+    "mermaid": "^13.0.0",
+    "typescript": "^7.1.2"
+  }
+}

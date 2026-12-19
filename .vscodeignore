@@ -1,0 +1,9 @@
+**
+!package.json
+!README.md
+!LICENSE
+!CHANGELOG.md
+!media/**
+!dist/extension.js
+!dist/mermaid.min.js
+!dist/hljs-themes.css
