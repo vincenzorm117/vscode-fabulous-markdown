@@ -39,6 +39,10 @@ function highlight(code: string, lang: string): string {
   }
 }
 
+function lineAttrs(token: { map: [number, number] | null }): string {
+  return token.map ? ` data-line="${token.map[0]}" data-line-end="${token.map[1]}"` : '';
+}
+
 export function createRenderer(options: RenderOptions = {}) {
   const md = new MarkdownIt({
     html: true,
@@ -49,12 +53,18 @@ export function createRenderer(options: RenderOptions = {}) {
   md.use(anchor, { slugify });
   md.use(taskLists, { enabled: false, label: true });
 
-  // Tag block-level tokens with their source line so the preview can scroll-sync.
+  // Tag blocks with their source line range (0-based, end exclusive). The preview uses
+  // these to scroll-sync and to map a selection back to Markdown source for "Add to Chat".
+  // Top-level blocks, list items and table rows are tagged so selections stay fine-grained.
+  const nestedRules = new Set(['list_item_open', 'tr_open']);
   const addLineAttr = (tokens: any[], idx: number) => {
     const token = tokens[idx];
-    if (token.map && token.level === 0) {
+    if (token.map && (token.level === 0 || nestedRules.has(token.type))) {
       token.attrSet('data-line', String(token.map[0]));
-      token.attrJoin('class', 'code-line');
+      token.attrSet('data-line-end', String(token.map[1]));
+      if (token.level === 0) {
+        token.attrJoin('class', 'code-line');
+      }
     }
   };
   for (const rule of [
@@ -65,6 +75,8 @@ export function createRenderer(options: RenderOptions = {}) {
     'ordered_list_open',
     'table_open',
     'hr',
+    'list_item_open',
+    'tr_open',
   ]) {
     const original = md.renderer.rules[rule];
     md.renderer.rules[rule] = (tokens, idx, opts, env, self) => {
@@ -77,7 +89,7 @@ export function createRenderer(options: RenderOptions = {}) {
     const token = tokens[idx];
     const info = token.info ? md.utils.unescapeAll(token.info).trim() : '';
     const lang = info.split(/\s+/)[0] ?? '';
-    const line = token.map ? ` data-line="${token.map[0]}"` : '';
+    const line = lineAttrs(token);
 
     if (lang.toLowerCase() === 'mermaid') {
       const source = escapeHtml(token.content);
@@ -92,7 +104,7 @@ export function createRenderer(options: RenderOptions = {}) {
 
   md.renderer.rules.code_block = (tokens, idx) => {
     const token = tokens[idx];
-    const line = token.map ? ` data-line="${token.map[0]}"` : '';
+    const line = lineAttrs(token);
     return `<div class="code-block code-line"${line}><pre><code class="hljs">${escapeHtml(token.content)}</code></pre></div>\n`;
   };
 

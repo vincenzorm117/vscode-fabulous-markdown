@@ -276,6 +276,115 @@
     true,
   );
 
+
+  // ---------- Add to Chat (Cursor-based editors) ----------
+
+  const chatButton = /** @type {HTMLButtonElement} */ (document.getElementById('fm-chat-button'));
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+  chatButton.textContent = `Add to Chat  ${isMac ? '⌘L' : 'Ctrl+L'}`;
+  let chatAvailable = false;
+  /** Block under the pointer at the last right-click, used when nothing is selected. */
+  let contextBlock = /** @type {HTMLElement | null} */ (null);
+
+  /** Innermost source-mapped blocks the range touches -> [startLine, endLine) or null. */
+  function linesForRange(range) {
+    const all = /** @type {HTMLElement[]} */ ([...content.querySelectorAll('[data-line]')]);
+    const touched = all.filter((el) => range.intersectsNode(el));
+    // Keep only the innermost: drop elements that contain another touched element.
+    const innermost = touched.filter((el) => !touched.some((other) => other !== el && el.contains(other)));
+    if (!innermost.length) return null;
+    let start = Infinity;
+    let end = -Infinity;
+    for (const el of innermost) {
+      const line = Number(el.dataset.line);
+      const lineEnd = Number(el.dataset.lineEnd ?? line + 1);
+      start = Math.min(start, line);
+      end = Math.max(end, lineEnd);
+    }
+    return Number.isFinite(start) ? [start, end] : null;
+  }
+
+  function currentSelectionLines() {
+    const selection = window.getSelection();
+    if (selection && !selection.isCollapsed && selection.rangeCount) {
+      const range = selection.getRangeAt(0);
+      if (content.contains(range.commonAncestorContainer)) {
+        return linesForRange(range);
+      }
+    }
+    return null;
+  }
+
+  function blockLines(el) {
+    const block = el && el.closest ? el.closest('[data-line]') : null;
+    if (!block) return null;
+    const line = Number(block.dataset.line);
+    return [line, Number(block.dataset.lineEnd ?? line + 1)];
+  }
+
+  function addToChat(lines) {
+    if (!lines) return false;
+    vscode.postMessage({ type: 'addToChat', startLine: lines[0], endLine: lines[1] });
+    hideChatButton();
+    return true;
+  }
+
+  function hideChatButton() {
+    chatButton.hidden = true;
+  }
+
+  function updateChatButton() {
+    const selection = window.getSelection();
+    if (!chatAvailable || !selection || selection.isCollapsed || !selection.rangeCount || !currentSelectionLines()) {
+      hideChatButton();
+      return;
+    }
+    const rect = selection.getRangeAt(selection.rangeCount - 1).getBoundingClientRect();
+    chatButton.hidden = false;
+    const width = chatButton.offsetWidth;
+    const top = Math.min(window.innerHeight - 36, Math.max(6, rect.bottom + 6));
+    const left = Math.min(window.innerWidth - width - 10, Math.max(6, rect.right - width));
+    chatButton.style.top = `${top}px`;
+    chatButton.style.left = `${left}px`;
+  }
+
+  chatButton.addEventListener('mousedown', (event) => event.preventDefault()); // keep the selection
+  chatButton.addEventListener('click', () => addToChat(currentSelectionLines()));
+
+  let selectionTimer;
+  document.addEventListener('selectionchange', () => {
+    clearTimeout(selectionTimer);
+    selectionTimer = setTimeout(updateChatButton, 150);
+  });
+  window.addEventListener('scroll', hideChatButton, { passive: true });
+
+  document.addEventListener(
+    'contextmenu',
+    (event) => {
+      contextBlock = /** @type {HTMLElement} */ (event.target);
+    },
+    true,
+  );
+
+  // Cmd/Ctrl+L adds the selection (or nothing selected: nothing happens) to chat. Handled in the
+  // capture phase and stopped so the editor doesn't also toggle its chat panel.
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (!chatAvailable) return;
+      const mod = isMac ? event.metaKey : event.ctrlKey;
+      if (mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'l') {
+        const lines = currentSelectionLines();
+        if (lines) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          addToChat(lines);
+        }
+      }
+    },
+    true,
+  );
+
   // ---------- Messages from the extension ----------
 
   window.addEventListener('message', (event) => {
@@ -283,6 +392,7 @@
     switch (msg.type) {
       case 'update': {
         inPageSearch = !!msg.inPageSearch;
+        chatAvailable = !!msg.chatAvailable;
         const searching = inPageSearch && !searchBar.hidden;
         if (searching) clearHighlights();
         content.innerHTML = msg.html;
@@ -293,6 +403,10 @@
       }
       case 'theme':
         applyTheme(msg.theme);
+        break;
+      case 'requestSelection':
+        // From the right-click menu: use the selection, else the block that was right-clicked.
+        addToChat(currentSelectionLines() || blockLines(contextBlock));
         break;
       case 'scrollToLine':
         scrollToLine(msg.line);

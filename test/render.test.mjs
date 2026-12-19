@@ -22,4 +22,9 @@ assert.doesNotMatch(xss, /<img src=x/, 'mermaid source is HTML-escaped');
 const images = renderMarkdown('![alt](./pic.png)', { resolveImage: (s) => `webview:${s}` });
 assert.match(images, /src="webview:.\/pic.png"/, 'images are resolved');
 
+const lines = renderMarkdown('# Title\n\n- one\n- two\n\n```js\nx\n```\n');
+assert.match(lines, /<h1[^>]*data-line="0" data-line-end="1"/, 'heading line range');
+assert.match(lines, /<li data-line="3" data-line-end="5"/, 'list items carry their own line range');
+assert.match(lines, /class="code-block code-line" data-line="5" data-line-end="8"/, 'fence line range');
+
 console.log('render tests passed');

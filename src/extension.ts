@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { PreviewPanel, VIEW_TYPE, effectiveTheme } from './previewPanel';
+import { addFileToChat, chatAvailable } from './chat';
 
 function isMarkdown(document: vscode.TextDocument): boolean {
   return document.languageId === 'markdown';
@@ -19,6 +20,9 @@ async function resolveDocument(uri?: vscode.Uri): Promise<vscode.TextDocument | 
 
 export function activate(context: vscode.ExtensionContext): void {
   const { extensionUri } = context;
+  void chatAvailable(); // sets the fabulousMarkdown.chatAvailable context key
+
+  const activePreview = () => PreviewPanel.all().find((p) => p.active);
 
   const open = (column: vscode.ViewColumn) => async (uri?: vscode.Uri) => {
     const document = await resolveDocument(uri);
@@ -36,6 +40,20 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.workspace
         .getConfiguration('fabulousMarkdown')
         .update('theme', next, vscode.ConfigurationTarget.Global);
+    }),
+
+    vscode.commands.registerCommand('fabulousMarkdown.addSelectionToChat', () => {
+      activePreview()?.requestAddSelectionToChat();
+    }),
+
+    vscode.commands.registerCommand('fabulousMarkdown.addFileToChat', async (uri?: vscode.Uri) => {
+      const target =
+        uri instanceof vscode.Uri
+          ? uri
+          : activePreview()?.uri ?? vscode.window.activeTextEditor?.document.uri;
+      if (target) {
+        await addFileToChat(target);
+      }
     }),
 
     vscode.workspace.onDidChangeTextDocument((event) => {

@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import { createRenderer } from './render';
+import { addFileToChat, addLinesToChat, chatAvailable } from './chat';
 
 export const VIEW_TYPE = 'fabulousMarkdown.preview';
 
@@ -162,7 +163,17 @@ export class PreviewPanel {
       html,
       theme: effectiveTheme(),
       inPageSearch: config().get<boolean>('inPageSearch', false),
+      chatAvailable: await chatAvailable(),
     });
+  }
+
+  /** Asks the webview for its current selection; it answers with an addToChat message. */
+  requestAddSelectionToChat(): void {
+    void this.panel.webview.postMessage({ type: 'requestSelection' });
+  }
+
+  get active(): boolean {
+    return this.panel.active;
   }
 
   postTheme(): void {
@@ -176,8 +187,21 @@ export class PreviewPanel {
     void this.panel.webview.postMessage({ type: 'scrollToLine', line });
   }
 
-  private async onMessage(msg: { type: string; href?: string }): Promise<void> {
+  private async onMessage(msg: {
+    type: string;
+    href?: string;
+    startLine?: number;
+    endLine?: number;
+  }): Promise<void> {
     switch (msg.type) {
+      case 'addToChat':
+        if (typeof msg.startLine === 'number' && typeof msg.endLine === 'number') {
+          await addLinesToChat(this.documentUri, msg.startLine, msg.endLine);
+        }
+        break;
+      case 'addFileToChat':
+        await addFileToChat(this.documentUri);
+        break;
       case 'ready':
         await this.update();
         break;
@@ -245,7 +269,8 @@ export class PreviewPanel {
     <button id="fm-search-next" title="Next match (Enter)" aria-label="Next match">&#8595;</button>
     <button id="fm-search-close" title="Close (Escape)" aria-label="Close search">&#10005;</button>
   </div>
-  <main id="fm-content" class="markdown-body"></main>
+  <button id="fm-chat-button" class="fm-chat-button" hidden title="Add the Markdown source of the selection to chat">Add to Chat</button>
+  <main id="fm-content" class="markdown-body" data-vscode-context='{"preventDefaultContextMenuItems": false}'></main>
   <script nonce="${nonce}" src="${asset('dist', 'mermaid.min.js')}"></script>
   <script nonce="${nonce}" src="${asset('media', 'preview.js')}"></script>
 </body>

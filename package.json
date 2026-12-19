@@ -1,8 +1,8 @@
 {
   "name": "vscode-fabulous-markdown",
   "displayName": "Fabulous Markdown",
-  "description": "A beautiful Markdown preview with Mermaid diagrams, syntax-highlighted code, dark mode and search. Works in VS Code, Cursor and other VS Code-based editors.",
-  "version": "0.1.0",
+  "description": "A beautiful Markdown preview with Mermaid diagrams, syntax-highlighted code, dark mode, search, and Add to Chat for Cursor-based editors. Works in VS Code, Cursor, Grok Build and other VS Code-based editors.",
+  "version": "0.2.0",
   "publisher": "vincenzorm117",
   "license": "MIT",
   "private": true,
@@ -49,6 +49,16 @@
         "command": "fabulousMarkdown.toggleDarkMode",
         "title": "Toggle Dark Mode",
         "category": "Fabulous Markdown"
+      },
+      {
+        "command": "fabulousMarkdown.addSelectionToChat",
+        "title": "Add Selection to Chat",
+        "category": "Fabulous Markdown"
+      },
+      {
+        "command": "fabulousMarkdown.addFileToChat",
+        "title": "Add File to Chat",
+        "category": "Fabulous Markdown"
       }
     ],
     "menus": {
@@ -74,6 +84,26 @@
         {
           "command": "fabulousMarkdown.openPreviewToSide",
           "when": "editorLangId == markdown"
+        },
+        {
+          "command": "fabulousMarkdown.addSelectionToChat",
+          "when": "activeWebviewPanelId == 'fabulousMarkdown.preview' && fabulousMarkdown.chatAvailable"
+        },
+        {
+          "command": "fabulousMarkdown.addFileToChat",
+          "when": "fabulousMarkdown.chatAvailable"
+        }
+      ],
+      "webview/context": [
+        {
+          "command": "fabulousMarkdown.addSelectionToChat",
+          "when": "webviewId == 'fabulousMarkdown.preview' && fabulousMarkdown.chatAvailable",
+          "group": "0_chat@1"
+        },
+        {
+          "command": "fabulousMarkdown.addFileToChat",
+          "when": "webviewId == 'fabulousMarkdown.preview' && fabulousMarkdown.chatAvailable",
+          "group": "0_chat@2"
         }
       ]
     },

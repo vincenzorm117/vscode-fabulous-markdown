@@ -288,3 +288,25 @@ mark.fm-match {
 mark.fm-match.fm-current { background: var(--fm-mark-current); color: #000; }
 
 .fm-svg-match { fill: var(--fm-mark-current) !important; font-weight: bold; }
+
+/* ---------- Add to Chat ---------- */
+
+.fm-chat-button {
+  position: fixed;
+  z-index: 12;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: pre;
+  color: #fff;
+  background: #8250df;
+  border: none;
+  border-radius: 6px;
+  box-shadow: var(--fm-shadow);
+  cursor: pointer;
+}
+.fm-chat-button[hidden] { display: none; }
+.fm-chat-button:hover { background: #6639ba; }
+.theme-dark .fm-chat-button { background: #8957e5; }
+.theme-dark .fm-chat-button:hover { background: #a371f7; }
